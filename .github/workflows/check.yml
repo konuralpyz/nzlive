@@ -1,0 +1,16 @@
+name: Check examples
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every page with both tools
+        run: |
+          cd skills/nzlive
+          for page in assets/starter assets/examples/*/; do
+            node scripts/nzlive-tool.mjs validate "$page"
+            python3 scripts/check_nzlive.py "$page"
+          done

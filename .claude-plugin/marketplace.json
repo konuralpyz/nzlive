@@ -1,0 +1,7 @@
+{
+  "name": "nzlive",
+  "owner": { "name": "konuralpyz", "url": "https://github.com/konuralpyz" },
+  "plugins": [
+    { "name": "nzlive", "source": "./", "description": "Build, check and pack mini apps that open inside NotZ notes with NZLive." }
+  ]
+}

@@ -1,47 +1,72 @@
-# NZLive Skill for NotZ
+# NZLive skill for NotZ
 
-An Agent Skill that teaches AI coding assistants how to build, validate, package, and debug interactive static web mini-apps (`.zip`) for **NotZ NZLive**.
+Build your own mini apps and open them inside your notes.
+
+[NotZ](https://usenotz.com) is a notes app for iPhone, iPad and the web. With NZLive, a note card can open a small web page: a trip plan, a recipe, a workout log. This skill teaches your AI assistant to make those pages, check them and pack them as a ZIP that NotZ accepts. You don't need to know how to code.
+
+![Six example apps: trip route, recipe card, reading shelf, budget book, strength plan and gym notebook](docs/examples.webp)
+
+[Türkçe](README.tr.md)
 
 ## Install
 
-Install with the [Skills CLI](https://skills.sh):
+**Claude app.** Download `nzlive.skill` from the [latest release](https://github.com/konuralpyz/nzlive-skill/releases/latest) and upload it under Skills in the settings.
+
+**Claude Code.**
+
+```
+/plugin marketplace add konuralpyz/nzlive-skill
+/plugin install nzlive@nzlive
+```
+
+**Codex, Cursor and other agents.**
 
 ```bash
 npx skills add konuralpyz/nzlive-skill
 ```
 
-Or clone and copy `skills/nzlive` into your agent's skills directory (e.g. `~/.claude/skills/nzlive` or `~/.agents/skills/nzlive`).
+You can also copy the `skills/nzlive` folder into your agent's skills directory.
 
-## What's Included
+## Use
 
-- **[skills/nzlive/SKILL.md](./skills/nzlive/SKILL.md)** — Core NZLive limits, allowed file types and CDNs, runtime shims (`localStorage`, `sessionStorage`, local `fetch()`), classic script rules, mobile safe-area layout, and common mistakes.
-- **[skills/nzlive/references/runtime-and-csp.md](./skills/nzlive/references/runtime-and-csp.md)** — Exact Content Security Policy, sandbox behavior, media rewriting, multi-page navigation stack, and import error codes.
-- **[skills/nzlive/references/mobile-ux-checklist.md](./skills/nzlive/references/mobile-ux-checklist.md)** — Fullscreen edge-to-edge layout, floating bottom glass dock clearance, 240px card preview tips, and asset budgeting.
-- **[skills/nzlive/scripts/nzlive-tool.mjs](./skills/nzlive/scripts/nzlive-tool.mjs)** — Zero-dependency Node.js (>= 18) validator and clean `.zip` packager that mirrors NotZ's import checks.
+Tell your assistant what you want:
 
-## Validator & Packager CLI
+> Make an NZLive page for our weekend in Lisbon, with a packing list we can both tick.
 
-Validate a project folder or an existing `.zip` before uploading to NotZ:
+You get a ZIP file. In NotZ, open a folder, tap the NZLive button next to the new note button and choose the file. The page becomes a card in that folder. Adding pages needs NotZ+ Pro.
+
+## Example apps
+
+Six finished apps come with the skill. Your assistant uses them as starting points, and you can add them to NotZ as they are. Every one saves what you do and works offline.
+
+| App | What it does | Download |
+|---|---|---|
+| Trip route | Stops with photos, tips and a visited mark | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/trip-route.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gezi-rotasi.zip) |
+| Recipe card | Servings that rescale the amounts, step photos, a timer | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/red-lentil-soup.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/mercimek-corbasi.zip) |
+| Reading shelf | A cover shelf with progress for every book | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/reading-shelf.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/okuma-rafi.zip) |
+| Budget book | What's left for the month, by category | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/budget-book.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/butce-defteri.zip) |
+| Strength plan | Sets, weights and a rest timer | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/strength-plan.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/guc-programi.zip) |
+| Gym notebook | Form cues and your last weight for each exercise | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gym-notebook.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/salon-defteri.zip) |
+
+## Write the code yourself
+
+Start from [`assets/starter`](skills/nzlive/assets/starter), a small page with saving already in place. The main rules:
+
+- One ZIP up to 2 MiB, 3 MiB unpacked and 64 files, with `index.html` at the top.
+- Pictures, styles and scripts go in the ZIP. The page has no internet access.
+- Save to `localStorage` with one key per item, so two people can use a shared page together.
+- Use plain JavaScript in one file. `eval`, imports between your own files and `alert` do not work.
+- Keep 60 px free at the top and 110 px at the bottom.
+
+[SKILL.md](skills/nzlive/SKILL.md) has the full guide, and [runtime.md](skills/nzlive/references/runtime.md) explains every message NotZ can show.
+
+Check and pack a folder with Node 18+ or Python 3. Neither needs anything installed:
 
 ```bash
-node skills/nzlive/scripts/nzlive-tool.mjs validate ./my-mini-app
-node skills/nzlive/scripts/nzlive-tool.mjs validate ./my-mini-app.zip
+node skills/nzlive/scripts/nzlive-tool.mjs pack ./my-page my-page.zip
+python skills/nzlive/scripts/check_nzlive.py ./my-page --zip my-page.zip
 ```
-
-Package a clean `.zip` (automatically skipping `.DS_Store`, `__MACOSX`, `.git`, and `node_modules`) and validate it in one step:
-
-```bash
-node skills/nzlive/scripts/nzlive-tool.mjs pack ./my-mini-app ./my-mini-app.zip
-```
-
-## Key NZLive Constraints at a Glance
-
-- **Format:** `.zip` with `index.html` at the root
-- **Size limits:** ≤ 2 MiB compressed ZIP · ≤ 3 MiB expanded · ≤ 64 ZIP entries · ≤ 3,840 KiB encoded storage
-- **Allowed CDNs (HTTPS only, scripts/styles/fonts):** `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`
-- **Images:** Must be bundled inside the ZIP (no external image URLs)
-- **Offline data & state:** Read bundled `.json`/`.csv`/`.tsv`/`.txt` files with `fetch()`, persist per-user state in `localStorage` (up to 256 KiB serialized JSON)
 
 ## License
 
-[MIT](./LICENSE)
+The code and text are under the [MIT license](LICENSE). Fonts, photos and the NotZ name have their own terms, listed in [NOTICE.md](NOTICE.md).

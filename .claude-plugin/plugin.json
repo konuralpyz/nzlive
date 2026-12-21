@@ -1,0 +1,10 @@
+{
+  "name": "nzlive",
+  "version": "2.0.0",
+  "description": "Build, check and pack mini apps that open inside NotZ notes with NZLive.",
+  "author": { "name": "konuralpyz", "url": "https://github.com/konuralpyz" },
+  "homepage": "https://github.com/konuralpyz/nzlive-skill",
+  "repository": "https://github.com/konuralpyz/nzlive-skill",
+  "license": "MIT",
+  "keywords": ["notz", "nzlive", "mini-apps", "notes"]
+}

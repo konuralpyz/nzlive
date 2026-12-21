@@ -1,153 +1,117 @@
 ---
 name: nzlive
-description: Use when building, adapting, packaging, validating, or debugging static interactive web mini-apps (.zip) for NotZ NZLive, or when an NZLive ZIP fails upload, CSP, storage, navigation, or mobile layout checks.
+description: Builds, adapts, checks and packs small web pages and mini apps that open inside a NotZ note with NZLive. Use this skill whenever the user mentions NZLive, NotZ web pages, a "page inside my note" or a ZIP for NotZ, and also when they want a personal mini app or tracker for their phone notes (trip plan, workout log, budget, recipe, reading list, habit board, packing list) and NotZ is where it will live. Also use it to fix a ZIP that NotZ rejected, or a page that looks broken, sits under the NotZ bar or loses its data in NZLive.
 ---
 
-# NZLive — Interactive Mini-Apps for NotZ
+# NZLive
 
-## Overview
+NZLive opens a web page from a card in NotZ, a notes app for iPhone, iPad and the web. The user gives NotZ one ZIP. The page then works like a tiny private app: it opens full screen, runs offline and remembers what the user did.
 
-**NZLive** runs self-contained static web mini-apps inside NotZ note cards (iOS and Web) within a strict sandboxed viewer with persistent, per-user cloud-synced `localStorage` and local data `fetch()`.
+The page runs in a locked-down viewer. Most pages that work in a normal browser tab need small changes to work here, and many failures are silent: a `confirm()` that always says no, a picture that never appears. The rules below are the ones that cause those failures.
 
-**Core principle:** Ship a ready-to-run static `.zip` with `index.html` at its root, all images/data bundled locally, zero external API calls, classic scripts (no unbundled ES module relative imports), and mobile-first layout that clears the floating bottom dock.
+## Workflow
 
-## Quick Reference — Hard Limits
-
-| Constraint | Exact Limit | Failure Code / Behavior |
-|---|---|---|
-| Upload format | `.zip` only (filename ≤ 110 chars + `.zip`) | `WEB_PAGE_INVALID` |
-| Compressed `.zip` size | **≤ 2 MiB** (`2,097,152` bytes) | `WEB_PAGE_INVALID` |
-| Expanded (uncompressed) total | **≤ 3 MiB** (`3,145,728` bytes) | `WEB_PAGE_ARCHIVE_LIMIT` |
-| Total ZIP entries (all entries, incl. folders/`__MACOSX`) | **≤ 64 entries** | `WEB_PAGE_ARCHIVE_LIMIT` |
-| Encoded storage payload (JSON + base64 binaries) | **≤ 3,840 KiB** (`3,932,160` bytes) | `WEB_PAGE_ARCHIVE_LIMIT` |
-| Single-page rendered size / runtime JS media map | **≤ 4 MiB** / **≤ 6 MiB** combined | Blank preview + warning banner |
-| Persistent `localStorage` / `sessionStorage` | **≤ 256 KiB** (`262,144` bytes) serialized JSON | Throws `QuotaExceededError` |
-| Path length & characters | ≤ 256 chars; no `\ : % ? #` or control chars | `WEB_PAGE_INVALID` |
-
-> Base64 adds ~33% overhead to images and fonts. Keep total uncompressed binary assets (`.webp`, `.jpg`, `.png`, `.woff2`) around **≤ 2.0 MiB** so the encoded bundle stays safely under 3,840 KiB.
-
-## Allowed Files & External CDNs
-
-- **Packaged files kept by NotZ:** `.html`, `.htm`, `.css`, `.js`, `.mjs`, `.json`, `.csv`, `.tsv`, `.txt`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.svg`, `.woff`, `.woff2`.
-  - Any other extension (`.ico`, `.ttf`, `.otf`, `.mp3`, `.mp4`, `.pdf`, `.wasm`) is silently dropped—never reference them.
-- **Forbidden source files (`WEB_PAGE_SOURCE`):** Never include `package.json`, `vite.config.*`, `.ts`, `.tsx`, or `.jsx` files/references. Always export built static output.
-- **Allowed HTTPS CDNs (scripts, stylesheets, and fonts ONLY):**
-  - `https://cdn.jsdelivr.net`
-  - `https://unpkg.com`
-  - `https://cdnjs.cloudflare.com`
-  - `https://cdn.tailwindcss.com`
-  - `https://fonts.googleapis.com`
-  - `https://fonts.gstatic.com`
-- **Strictly blocked:**
-  - Plain `http://` URLs (even on allowed CDNs) → `WEB_PAGE_EXTERNAL`
-  - External `<img src="https://...">` (even on allowed CDNs) → `WEB_PAGE_EXTERNAL` & CSP `img-src data:`
-  - External `fetch()`, `XMLHttpRequest`, WebSockets, or form submissions → blocked by `connect-src 'none'` & `form-action 'none'`
-
-## Runtime Capabilities & Gotchas
-
-1. **Local Data via `fetch()`:** Packaged `.json`, `.csv`, `.tsv`, and `.txt` files work offline through NZLive's `fetch()` shim (`fetch('data/items.json')`). Do NOT use `fetch()` to load `.svg` or images—use `<img>`, CSS `url(...)`, or inline `<svg>`.
-2. **Per-User Persistent `localStorage`:** Standard `localStorage` persists per user across sessions and syncs to the cloud when closing the viewer.
-   - Store compact JSON strings only (never base64 images).
-   - Wrap `localStorage.setItem()` in `try/catch` for `QuotaExceededError` (256 KiB cap).
-   - `sessionStorage` persists across page transitions until the viewer closes.
-3. **Classic Scripts Over ES Modules:** Local `<script src="app.js">` files are rewritten to `data:text/javascript` URIs. Relative ES module imports (`import x from './utils.js'`) fail inside `data:` scripts. Use classic `<script src="...">` files or a single bundled IIFE script.
-4. **Multi-Page Navigation:** Relative `<a href="details.html">` and `<a href="details.html#section">` links work with NZLive's native Back button (64-step history). Same-page `#anchor` links work normally. External `<a href="https://...">` links have their `href` stripped.
-5. **Images & Media:** Relative `<img src>`, CSS `url(...)`, inline `style="background:url(...)"`, and JS-assigned `img.src = 'img/a.webp'` are automatically resolved to packaged `data:` URIs. `srcset` is stripped—always provide a normal `src`.
-6. **Stripped Elements:** `<base>`, `<meta http-equiv>`, `<iframe>`, `<object>`, and `<embed>` are removed before rendering. Form `submit` works in JS—always call `event.preventDefault()`.
-
-## Mobile-First Layout & Viewer Chrome
-
-- Always set `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
-- **Floating bottom glass dock:** NotZ overlays a bottom-center floating glass bar (`62px` tall expanded, shrinks to `42px` on touch).
-  - Add `padding-bottom: calc(96px + env(safe-area-inset-bottom))` to `body` or main scroll containers.
-  - Place any fixed bottom bar above the dock (e.g. `bottom: calc(76px + env(safe-area-inset-bottom))`) or use top/inline controls.
-- **Top safe area:** The viewer runs fullscreen under the status bar. Pad sticky headers with `padding-top: max(14px, env(safe-area-inset-top))`.
-- **240px card preview:** Before opening fullscreen, NotZ displays a non-interactive `240px`-tall top preview of `index.html`. Keep the hero/header crisp and meaningful within the top 240px.
-
-## Build, Validate & Package Workflow
-
-1. Create a clean project folder with `index.html` at its root (no `package.json`, no `.ts`/`.tsx`/`.jsx`, no hidden OS junk).
-2. Compress photos to `.webp` or `.jpg` (e.g., 800–1200px max width) and prefer system fonts, Google Fonts, or subset `.woff2`.
-3. Verify the folder and build a clean `.zip` using the bundled zero-dependency tool:
+1. **Settle what the page is for.** One page, one job. If the request is clear, start building. If something essential is missing (the trip dates, the exercises), ask for it in one short message. Use the user's real content, and write the page in the user's language.
+2. **Pick a starting point.** Look through `references/examples.md`. If one of the six finished apps in `assets/examples/` is close to the request, copy it and rework it: swap the content, the pictures, the colors and the typeface until it belongs to this user. If none is close, copy `assets/starter/`, a bare working skeleton with the storage code in place, and design the page from there.
+3. **Check and pack it** with the bundled script:
    ```bash
-   node scripts/nzlive-tool.mjs pack ./my-nzlive-app ./my-nzlive-app.zip
+   python scripts/check_nzlive.py path/to/page-folder --zip page-name.zip
+   # or, with Node 18+
+   node scripts/nzlive-tool.mjs pack path/to/page-folder page-name.zip
    ```
-   Or validate an existing folder or `.zip`:
-   ```bash
-   node scripts/nzlive-tool.mjs validate ./my-nzlive-app.zip
-   ```
-4. Fix every reported error and review every runtime warning before handing the `.zip` to the user.
+   Both apply the same limits as NotZ and warn about things that break in the viewer. Use whichever runtime you have. Fix every error, and fix each warning unless you know why it is harmless.
+4. **Look at it** at 390 × 844 if you have a browser. Tap every control, reload, and confirm the state came back.
+5. **Hand it over** with the steps under "Tell the user".
 
-## Starter Pattern (`index.html` + `app.js` + `data.json`)
+If you can run neither, go through `references/runtime.md` by hand and zip the files so that `index.html` is at the top of the archive. If you cannot create a ZIP at all, give the user the files and tell them to select the files themselves, not the folder around them, and compress those.
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Daily Checklist</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header class="hero">
-    <h1>Daily Checklist</h1>
-    <p id="summary">Loading…</p>
-  </header>
-  <main id="list"></main>
-  <script src="app.js"></script>
-</body>
-</html>
+## What NotZ accepts
+
+| Rule | Limit |
+|---|---|
+| Format | One `.zip` with `index.html` at its root |
+| ZIP size | 2 MiB |
+| Unpacked size | 3 MiB, at most 64 entries (folders count) |
+| File types | html, css, js, mjs, json, csv, tsv, txt, png, jpg, gif, webp, avif, svg, woff, woff2 |
+| Saved data | 256 KiB per person per page |
+
+Other file types are dropped without a message, including mp3, mp4, ttf, otf and ico. Pictures are what usually break the size limit, so resize photos to about 1000 px wide and save them as webp at quality 70 to 80.
+
+Every image, script and stylesheet the HTML points to has to be in the ZIP. The only outside sources NotZ allows are scripts, styles and fonts from `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `cdn.tailwindcss.com`, `fonts.googleapis.com` and `fonts.gstatic.com`. Prefer to put them in the ZIP anyway: a page that needs a CDN shows up broken on a plane.
+
+## Write plain HTML, CSS and JavaScript
+
+A single `app.js` loaded with a normal `<script src="app.js"></script>` always works. These do not:
+
+- **Local module imports.** `import { x } from './utils.js'` fails, because each script is handed to the page separately and has no address of its own. Put the code in one classic script, or bundle it first.
+- **`eval` and `new Function`.** They are blocked, which rules out Alpine's standard build and Vue templates compiled in the browser. Use plain JavaScript, or a precompiled build.
+- **Source projects.** React, Vite or TypeScript projects have to be built first. Pack the static output, with relative paths.
+- **`@import` between your own CSS files.** Link each stylesheet from the HTML.
+
+## Save state in localStorage, one key per thing
+
+`localStorage` is the only storage that works. IndexedDB and cookies throw errors. NotZ saves what the page writes, syncs it to the user's devices and restores it the next time the page opens.
+
+Give each item its own key instead of keeping everything in one JSON blob:
+
+```js
+// Good: two people can tick different items without erasing each other
+localStorage.setItem('done:passport', '1');
+
+// Risky: the last person to save replaces everyone else's changes
+localStorage.setItem('state', JSON.stringify(everything));
 ```
 
-```javascript
-// app.js — classic script (no relative ES module imports)
-const STORAGE_KEY = 'checklist:v1';
-let done = {};
-try { done = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+This matters because pages can be shared. In collaborative mode NotZ merges changes key by key, and shows key names in the activity list, so readable names like `done:passport` help there too.
 
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(done)); }
-  catch (err) { console.warn('Storage full', err); }
-}
+- Save when something changes. For text fields, wait until typing pauses.
+- Read with a fallback, so the first open works with no saved data.
+- Keep key names the same when you make a new version. The user can update the page in place and keep their data, but only if the names still match.
+- Do not put passwords, API keys or anything secret in the page. Everyone it is shared with receives the files.
 
-fetch('data.json')
-  .then((r) => r.json())
-  .then((items) => {
-    const list = document.getElementById('list');
-    const render = () => {
-      list.innerHTML = '';
-      let count = 0;
-      items.forEach((item) => {
-        const checked = !!done[item.id];
-        if (checked) count++;
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.checked = checked;
-        input.onchange = () => { done[item.id] = input.checked; save(); render(); };
-        label.append(input, document.createTextNode(item.title));
-        list.append(label);
-      });
-      document.getElementById('summary').textContent = `${count} / ${items.length} done`;
-    };
-    render();
-  });
-```
+## Nothing leaves the page
 
-## Common Mistakes
+The viewer has no network access apart from the CDNs above. There are no API calls, no analytics, no web images, no embeds, no maps and no video or audio files. If the user asks for live data such as weather or prices, say that NZLive cannot fetch it, then offer the version that works: data they type in, or data you put in the ZIP.
 
-| Mistake | Why It Breaks in NZLive | Fix |
-|---|---|---|
-| Zipping from macOS Finder with `__MACOSX/` or `.DS_Store` | Wastes the 64-entry limit and bloats archive | Pack with `scripts/nzlive-tool.mjs pack` or `zip -r -X` |
-| Using Unsplash/CDN image URLs in `<img>` | Rejected at upload (`WEB_PAGE_EXTERNAL`) & blocked by `img-src data:` | Download, compress to `.webp`/`.jpg`, and bundle inside ZIP |
-| Using `<script type="module">` with `import './x.js'` | Scripts become `data:` URIs where relative imports fail | Use classic `<script src="...">` or bundle into one JS file |
-| Calling external REST APIs with `fetch()` | Blocked by `connect-src 'none'`; triggers warning banner | Bundle `.json`/`.csv` data inside the ZIP and persist user edits in `localStorage` |
-| Shipping Vite/React source (`package.json`, `.tsx`) | Rejected at upload (`WEB_PAGE_SOURCE`) | Build static bundle first, strip `package.json`, ensure relative paths |
-| Putting fixed CTA buttons at `bottom: 12px` | Collides with NotZ's floating glass dock | Offset above dock (`bottom: calc(76px + env(safe-area-inset-bottom))`) |
+Put data in a `.json` or `.csv` file and read it with `fetch('data/plan.json')`. `XMLHttpRequest` does not work.
 
-## Deep References
+Links between the HTML files in the ZIP work and get a back button. Links to other websites are turned off, so write the address as text if the user needs it.
 
-- [references/runtime-and-csp.md](references/runtime-and-csp.md) — Exact CSP policy, shims (`localStorage`, `fetch`, media rewriting), navigation rules, and error code table.
-- [references/mobile-ux-checklist.md](references/mobile-ux-checklist.md) — Viewer chrome dimensions, 240px card preview tips, safe areas, and asset budgeting.
-- [scripts/nzlive-tool.mjs](scripts/nzlive-tool.mjs) — Zero-dependency validator and clean ZIP packager.
+## Replace what the viewer turns off
+
+| Instead of | Use |
+|---|---|
+| `alert`, `confirm`, `prompt` | An inline message, an undo button, a `<dialog>` or a form in the page |
+| Showing a picture from a `blob:` URL | `canvas.toDataURL()` or a file in the ZIP |
+| `history.pushState` routers | Show and hide sections, `#hash` links, or separate HTML files |
+| Clipboard, downloads, `window.open` | Show the text so the user can select it |
+| Location, camera, notifications | Manual input |
+
+## Design for a phone held in one hand
+
+The page fills the whole screen, behind the status bar and the home indicator, and NotZ floats its own Back and Close bar at the bottom center. The safe-area values can read as zero inside the viewer, so leave the room yourself:
+
+- Keep text and controls out of the top 60 px. A background color or a photo can run up there.
+- End the page with at least 110 px of empty space, so the last item can scroll clear of the bar. The bar is 62 px tall and shrinks to 42 px once the user touches the page. Put a fixed bottom bar of your own at `bottom: calc(92px + env(safe-area-inset-bottom))`.
+- Design at 390 px wide, then give the content a `max-width` so it also reads well in NotZ on the web.
+- Make tap targets at least 44 px, and inputs at least 16 px text so iPhone does not zoom in.
+- Set a background color on `body`. The default is white.
+- The card in the note shows the top 240 px of `index.html` as a still preview. Make that part look like a cover: a title or a picture, with no loading text and no empty band.
+
+Give the page a look that belongs to its subject. A trip plan, a gym log and a recipe should not look like the same template with other words in it. Pick one strong idea, whether that is a color, a typeface or a way of showing progress, and keep the rest quiet.
+
+Pictures do more for these pages than any other element. Ask the user for their own photos when the page is about their trip, their food or their people, and use an image tool if you have one. Crop each picture to the size it is shown at, about twice the CSS pixels, and save it as webp. Leave a picture out instead of shipping a gray placeholder.
+
+## Tell the user
+
+Give them the ZIP and these steps, in their language:
+
+1. In NotZ, open the folder where the page should live.
+2. Tap the NZLive button next to the new note button and choose the ZIP.
+3. The page appears as a card. Tap it to open.
+
+Mention that adding NZLive pages needs NotZ+ Pro. If they are replacing an earlier version, tell them to use Update on the open page, which keeps their saved data.
+
+## When NotZ rejects the ZIP or the page misbehaves
+
+Run a check script on the ZIP first. `references/runtime.md` lists each message NotZ shows with its cause, and describes the viewer in detail. Read it when something works in a browser but not in NZLive.

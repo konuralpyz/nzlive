@@ -201,6 +201,37 @@ function walkDirectory(rootDir) {
   return entries;
 }
 
+// Things that load fine in a browser tab and fail in the NZLive viewer. Keep in step with check_nzlive.py.
+const CODE_WARNINGS = [
+  [/(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/, 'alert/confirm/prompt show nothing in NZLive; use a message or <dialog> in the page'],
+  [/(?<![\w.$])eval\s*\(|new\s+Function\s*\(/, 'eval and new Function are blocked'],
+  [/\bindexedDB\b/, 'indexedDB is blocked; use localStorage'],
+  [/document\.cookie/, 'cookies are blocked; use localStorage'],
+  [/\bXMLHttpRequest\b/, 'XMLHttpRequest fails, even for packaged files; use fetch()'],
+  [/history\.(?:pushState|replaceState)/, 'history.pushState throws; use sections, #hash links or separate HTML files'],
+  [/createObjectURL/, 'pictures from blob: addresses do not appear; use a data: address'],
+  [/window\.open\s*\(/, 'window.open is blocked'],
+  [/navigator\.(?:clipboard|geolocation|mediaDevices|serviceWorker)/, 'clipboard, location, camera and service workers are blocked'],
+  [/(?:fetch|WebSocket|EventSource)\s*\(\s*[`'"](?:https?:|wss?:|\/\/)/, 'the page has no network access; put the data in the ZIP'],
+  [/new\s+Audio\s*\(/, 'audio files do not play'],
+  [/^\s*import\s+(?:[^'"\n]*?from\s*)?['"]\.{0,2}\/|\bimport\s*\(\s*['"]\.{0,2}\//m, 'packaged scripts cannot import each other; use one classic script'],
+];
+
+function codeWarnings(where, code) {
+  const clean = code.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g, '');
+  return CODE_WARNINGS.filter(([pattern]) => pattern.test(clean)).map(([, message]) => `[${where}] ${message}.`);
+}
+
+/** Script text is code, not markup: a template such as `<img src="${photo}">` is no file reference. */
+function splitScripts(html) {
+  const scripts = [];
+  const markup = html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi, (all, open, body, close) => {
+    scripts.push(body);
+    return open + close;
+  });
+  return { markup, scripts };
+}
+
 function stripHtmlComments(html) {
   return html.replace(/<!--[\s\S]*?-->/g, '');
 }
@@ -304,17 +335,15 @@ function validateEntries(entries, zipByteLength = null) {
 
   for (const [p, content] of Object.entries(files)) {
     if (/\.m?js$/i.test(p)) {
-      if (/\bimport\s+[^'"]*['"]\.\.?\//.test(content)) {
-        warnings.push(`[${p}] Relative ES module import detected. Local scripts run as data: URIs where relative imports fail — use classic scripts or bundle.`);
-      }
-      if (/fetch\(\s*['"]https?:\/\//i.test(content) || /new\s+XMLHttpRequest\b/.test(content)) {
-        warnings.push(`[${p}] External network call detected. NZLive enforces connect-src 'none' — bundle .json/.csv data locally instead.`);
-      }
+      warnings.push(...codeWarnings(p, content));
       continue;
     }
     if (!/\.html?$/i.test(p)) continue;
 
-    const cleaned = stripHtmlComments(content);
+    const { markup, scripts } = splitScripts(content);
+    const cleaned = stripHtmlComments(markup);
+    for (const script of scripts) warnings.push(...codeWarnings(p, script));
+    let rendered = content.length;
     if (!/<meta\b[^>]*name\s*=\s*["']?viewport["']?[^>]*viewport-fit\s*=\s*cover/i.test(cleaned)) {
       warnings.push(`[${p}] Missing viewport-fit=cover in <meta name="viewport"> (recommended for NotZ fullscreen mobile chrome).`);
     }
@@ -370,12 +399,15 @@ function validateEntries(entries, zipByteLength = null) {
       const local = decodeURIComponent(url.pathname.slice(1));
       const exists = Object.hasOwn(files, local) || (ref.startsWith('/') && Object.hasOwn(files, root + local));
       if (!exists) {
-        errors.push(`[WEB_PAGE_RESOURCE] [${p}] Missing referenced local file "${ref}" (resolved: "${local}").`);
+        const near = Object.keys(files).find((f) => f.toLowerCase() === local.toLowerCase());
+        errors.push(`[WEB_PAGE_RESOURCE] [${p}] Missing referenced local file "${ref}"${near ? ` (did you mean "${near}"? Capital letters count)` : ''}.`);
+      } else {
+        rendered += (files[local] ?? files[root + local]).length;
       }
     }
 
-    if (content.length > RENDER_LIMIT_BYTES) {
-      errors.push(`[RENDER_LIMIT] [${p}] HTML document exceeds 4 MiB viewer render cap.`);
+    if (rendered > RENDER_LIMIT_BYTES) {
+      errors.push(`[RENDER_LIMIT] [${p}] Page and its files come to ${formatKiB(rendered)}; the viewer stops at 4 MiB. Use fewer or smaller pictures.`);
     }
   }
 
@@ -407,7 +439,7 @@ function validateEntries(entries, zipByteLength = null) {
       storageBytes,
     },
     errors,
-    warnings,
+    warnings: [...new Set(warnings)],
   };
 }
 

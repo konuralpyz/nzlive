@@ -1,7 +1,9 @@
+*.skill
+*.zip
 .DS_Store
+.ignore
 Thumbs.db
-node_modules/
 __pycache__/
 dist/
-*.zip
-*.skill
+graft/
+node_modules/

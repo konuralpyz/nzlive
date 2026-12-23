@@ -1,4 +1,4 @@
-# NZLive skill for NotZ
+# nzlive for NotZ
 
 Build your own mini apps and open them inside your notes.
 
@@ -10,19 +10,19 @@ Build your own mini apps and open them inside your notes.
 
 ## Install
 
-**Claude app.** Download `nzlive.skill` from the [latest release](https://github.com/konuralpyz/nzlive-skill/releases/latest) and upload it under Skills in the settings.
+**Claude app.** Download `nzlive.skill` from the [latest release](https://github.com/konuralpyz/nzlive/releases/latest) and upload it under Skills in the settings.
 
 **Claude Code.**
 
 ```
-/plugin marketplace add konuralpyz/nzlive-skill
+/plugin marketplace add konuralpyz/nzlive
 /plugin install nzlive@nzlive
 ```
 
 **Codex, Cursor and other agents.**
 
 ```bash
-npx skills add konuralpyz/nzlive-skill
+npx skills add konuralpyz/nzlive
 ```
 
 You can also copy the `skills/nzlive` folder into your agent's skills directory.
@@ -41,12 +41,12 @@ Six finished apps come with the skill. Your assistant uses them as starting poin
 
 | App | What it does | Download |
 |---|---|---|
-| Trip route | Stops with photos, tips and a visited mark | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/trip-route.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gezi-rotasi.zip) |
-| Recipe card | Servings that rescale the amounts, step photos, a timer | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/red-lentil-soup.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/mercimek-corbasi.zip) |
-| Reading shelf | A cover shelf with progress for every book | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/reading-shelf.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/okuma-rafi.zip) |
-| Budget book | What's left for the month, by category | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/budget-book.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/butce-defteri.zip) |
-| Strength plan | Sets, weights and a rest timer | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/strength-plan.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/guc-programi.zip) |
-| Gym notebook | Form cues and your last weight for each exercise | [English](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gym-notebook.zip), [Turkish](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/salon-defteri.zip) |
+| Trip route | Stops with photos, tips and a visited mark | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/trip-route.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/gezi-rotasi.zip) |
+| Recipe card | Servings that rescale the amounts, step photos, a timer | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/red-lentil-soup.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/mercimek-corbasi.zip) |
+| Reading shelf | A cover shelf with progress for every book | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/reading-shelf.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/okuma-rafi.zip) |
+| Budget book | What's left for the month, by category | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/budget-book.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/butce-defteri.zip) |
+| Strength plan | Sets, weights and a rest timer | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/strength-plan.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/guc-programi.zip) |
+| Gym notebook | Form cues and your last weight for each exercise | [English](https://github.com/konuralpyz/nzlive/releases/latest/download/gym-notebook.zip), [Turkish](https://github.com/konuralpyz/nzlive/releases/latest/download/salon-defteri.zip) |
 
 ## Write the code yourself
 

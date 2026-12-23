@@ -3,17 +3,23 @@ name: nzlive
 description: Builds, adapts, checks and packs small web pages and mini apps that open inside a NotZ note with NZLive. Use this skill whenever the user mentions NZLive, NotZ web pages, a "page inside my note" or a ZIP for NotZ, and also when they want a personal mini app or tracker for their phone notes (trip plan, workout log, budget, recipe, reading list, habit board, packing list) and NotZ is where it will live. Also use it to fix a ZIP that NotZ rejected, or a page that looks broken, sits under the NotZ bar or loses its data in NZLive.
 ---
 
-# NZLive
+# nzlive
 
 NZLive opens a web page from a card in NotZ, a notes app for iPhone, iPad and the web. The user gives NotZ one ZIP. The page then works like a tiny private app: it opens full screen, runs offline and remembers what the user did.
 
 The page runs in a locked-down viewer. Most pages that work in a normal browser tab need small changes to work here, and many failures are silent: a `confirm()` that always says no, a picture that never appears. The rules below are the ones that cause those failures.
 
+## Choose the task
+
+- **Create** a page from the user's content. For "NotZ için seyahat listesi yap", start with the trip example and keep labels, dates and units consistent with the user's language.
+- **Update** an existing page in a working copy. Inspect its saved keys and item IDs before editing. Preserve them when labels change. If the data structure changes, load older values and migrate without overwriting unrecognized data. Keep the original ZIP intact.
+- **Repair** a rejected ZIP using the troubleshooting section first. Make the smallest fix that addresses the reported problem. Preserve the layout and content unless the user requests a redesign.
+
 ## Workflow
 
 1. **Settle what the page is for.** One page, one job. If the request is clear, start building. If something essential is missing (the trip dates, the exercises), ask for it in one short message. Use the user's real content, and write the page in the user's language.
 2. **Pick a starting point.** Look through `references/examples.md`. If one of the six finished apps in `assets/examples/` is close to the request, copy it and rework it: swap the content, the pictures, the colors and the typeface until it belongs to this user. If none is close, copy `assets/starter/`, a bare working skeleton with the storage code in place, and design the page from there.
-3. **Check and pack it** with the bundled script:
+3. **Check and pack it** from the directory containing this SKILL.md. Put the output ZIP outside the page folder so repeated builds cannot include earlier archives:
    ```bash
    python scripts/check_nzlive.py path/to/page-folder --zip page-name.zip
    # or, with Node 18+
@@ -21,7 +27,8 @@ The page runs in a locked-down viewer. Most pages that work in a normal browser 
    ```
    Both apply the same limits as NotZ and warn about things that break in the viewer. Use whichever runtime you have. Fix every error, and fix each warning unless you know why it is harmless.
 4. **Look at it** at 390 × 844 if you have a browser. Tap every control, reload, and confirm the state came back.
-5. **Hand it over** with the steps under "Tell the user".
+5. **Verify the final archive.** Run `python scripts/check_nzlive.py page-name.zip` or `node scripts/nzlive-tool.mjs validate page-name.zip`. If you changed a file during preview, rebuild the ZIP first. For updates, verify a saved item still loads after the change.
+6. **Hand it over** with the steps under "Tell the user". State which checks ran and flag any untested interactions. A passing archive check alone does not confirm behavior inside NotZ.
 
 If you can run neither, go through `references/runtime.md` by hand and zip the files so that `index.html` is at the top of the archive. If you cannot create a ZIP at all, give the user the files and tell them to select the files themselves, not the folder around them, and compress those.
 

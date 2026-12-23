@@ -1,4 +1,4 @@
-# NotZ için NZLive skill'i
+# NotZ için nzlive
 
 Kendi mini uygulamalarını yap, notlarının içinde aç.
 
@@ -10,19 +10,19 @@ Kendi mini uygulamalarını yap, notlarının içinde aç.
 
 ## Kurulum
 
-**Claude uygulaması.** [Son sürümden](https://github.com/konuralpyz/nzlive-skill/releases/latest) `nzlive.skill` dosyasını indir ve ayarlardaki Skills bölümüne yükle.
+**Claude uygulaması.** [Son sürümden](https://github.com/konuralpyz/nzlive/releases/latest) `nzlive.skill` dosyasını indir ve ayarlardaki Skills bölümüne yükle.
 
 **Claude Code.**
 
 ```
-/plugin marketplace add konuralpyz/nzlive-skill
+/plugin marketplace add konuralpyz/nzlive
 /plugin install nzlive@nzlive
 ```
 
 **Codex, Cursor ve diğerleri.**
 
 ```bash
-npx skills add konuralpyz/nzlive-skill
+npx skills add konuralpyz/nzlive
 ```
 
 İstersen `skills/nzlive` klasörünü asistanının skill dizinine kendin de kopyalayabilirsin.
@@ -41,12 +41,12 @@ Skill'in içinde altı bitmiş uygulama var. Asistanın bunları başlangıç no
 
 | Uygulama | Ne yapar | İndir |
 |---|---|---|
-| Gezi rotası | Fotoğraflı duraklar, ipuçları, gezildi işareti | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gezi-rotasi.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/trip-route.zip) |
-| Tarif kartı | Kişi sayısına göre ölçü, adım fotoğrafları, zamanlayıcı | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/mercimek-corbasi.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/red-lentil-soup.zip) |
-| Okuma rafı | Kapaklı raf ve her kitap için ilerleme | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/okuma-rafi.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/reading-shelf.zip) |
-| Bütçe defteri | Ay sonuna kalan, kategori kategori | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/butce-defteri.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/budget-book.zip) |
-| Güç programı | Setler, kilolar ve dinlenme sayacı | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/guc-programi.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/strength-plan.zip) |
-| Salon defteri | Hareketlerin yapılışı ve son kilon | [Türkçe](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/salon-defteri.zip), [İngilizce](https://github.com/konuralpyz/nzlive-skill/releases/latest/download/gym-notebook.zip) |
+| Gezi rotası | Fotoğraflı duraklar, ipuçları, gezildi işareti | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/gezi-rotasi.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/trip-route.zip) |
+| Tarif kartı | Kişi sayısına göre ölçü, adım fotoğrafları, zamanlayıcı | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/mercimek-corbasi.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/red-lentil-soup.zip) |
+| Okuma rafı | Kapaklı raf ve her kitap için ilerleme | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/okuma-rafi.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/reading-shelf.zip) |
+| Bütçe defteri | Ay sonuna kalan, kategori kategori | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/butce-defteri.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/budget-book.zip) |
+| Güç programı | Setler, kilolar ve dinlenme sayacı | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/guc-programi.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/strength-plan.zip) |
+| Salon defteri | Hareketlerin yapılışı ve son kilon | [Türkçe](https://github.com/konuralpyz/nzlive/releases/latest/download/salon-defteri.zip), [İngilizce](https://github.com/konuralpyz/nzlive/releases/latest/download/gym-notebook.zip) |
 
 ## Kodu kendin yazıyorsan
 

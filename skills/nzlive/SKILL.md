@@ -44,7 +44,7 @@ If you can run neither, go through `references/runtime.md` by hand and zip the f
 
 Other file types are dropped without a message, including mp3, mp4, ttf, otf and ico. Pictures are what usually break the size limit, so resize photos to about 1000 px wide and save them as webp at quality 70 to 80.
 
-Every image, script and stylesheet the HTML points to has to be in the ZIP. The only outside sources NotZ allows are scripts, styles and fonts from `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `cdn.tailwindcss.com`, `fonts.googleapis.com` and `fonts.gstatic.com`. Prefer to put them in the ZIP anyway: a page that needs a CDN shows up broken on a plane.
+Keep scripts and images in the ZIP. Avoid remote imports, external fetch calls, encoded scripts and tracking beacons. NotZ screens packages before storage. Outside styles and fonts may load over HTTPS from `cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `cdn.tailwindcss.com`, `fonts.googleapis.com` and `fonts.gstatic.com`. Prefer to put them in the ZIP anyway: a page that needs a CDN shows up broken on a plane.
 
 ## Write plain HTML, CSS and JavaScript
 

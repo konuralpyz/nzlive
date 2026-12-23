@@ -174,6 +174,8 @@ def check(raw):
                 warnings.append(f"{where}: {message}")
 
     for path, body in text.items():
+        if re.search(r"""\b(?:import\s*\(|from\b|import\b|fetch\s*\(|new\s+(?:WebSocket|EventSource)\s*\()\s*['"\x60](?:https?:|wss?:|\/\/|data:)|\b(?:eval|Function)\s*\(\s*(?:window\.)?atob\s*\(|\bnavigator\.sendBeacon\s*\(""", body, re.I):
+            errors.append(f"{path}: blocked network or encoded script operation; keep code and data local")
         if ext(path) in ("js", "mjs"):
             scan(path, body)
         if ext(path) == "css" and re.search(r"@import\s+(?:url\()?\s*['\"]?(?!https:)", body):
@@ -184,16 +186,14 @@ def check(raw):
         page.feed(body)
         used = len(body)
         for tag, ref in page.refs:
-            if ref.startswith("data:"):
+            if tag == "img" and ref.startswith("data:"):
                 continue
             if re.search(r"\.(?:tsx?|jsx)(?:[?#]|$)", ref, re.I):
                 errors.append(f"{path}: {ref} is source code; build the project first")
                 continue
             url = urlparse(urljoin(BASE + path, ref))
-            if url.scheme == "https" and url.hostname in CDN and tag != "img":
+            if url.scheme == "https" and url.hostname in CDN and tag == "link":
                 warnings.append(f"{path}: {url.hostname} is allowed but needs the internet; put the file in the ZIP to work offline")
-                if "alpinejs" in ref and "@alpinejs/csp" not in ref:
-                    warnings.append(f"{path}: Alpine's standard build is blocked; use @alpinejs/csp or plain JavaScript")
                 continue
             if url.netloc != "project.invalid":
                 errors.append(f"{path}: {ref} is on another website; put the file in the ZIP")

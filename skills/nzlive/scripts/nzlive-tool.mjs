@@ -334,6 +334,9 @@ function validateEntries(entries, zipByteLength = null) {
   const base = 'https://project.invalid/';
 
   for (const [p, content] of Object.entries(files)) {
+    if (/\b(?:import\s*\(|from\b|import\b|fetch\s*\(|new\s+(?:WebSocket|EventSource)\s*\()\s*['"\x60](?:https?:|wss?:|\/\/|data:)|\b(?:eval|Function)\s*\(\s*(?:window\.)?atob\s*\(|\bnavigator\.sendBeacon\s*\(/i.test(content)) {
+      errors.push('[WEB_PAGE_EXTERNAL] ' + p + ': blocked network or encoded script operation; keep code and data local');
+    }
     if (/\.m?js$/i.test(p)) {
       warnings.push(...codeWarnings(p, content));
       continue;
@@ -374,7 +377,7 @@ function validateEntries(entries, zipByteLength = null) {
             ? attrs.href
             : '';
 
-      if (!ref || ref.startsWith('data:')) continue;
+      if (!ref || (tag === 'img' && ref.startsWith('data:'))) continue;
       if (/\.(?:tsx?|jsx)(?:[?#]|$)/i.test(ref)) {
         errors.push(`[WEB_PAGE_SOURCE] [${p}] References unbuilt source file "${ref}".`);
         continue;
@@ -388,11 +391,11 @@ function validateEntries(entries, zipByteLength = null) {
         continue;
       }
 
-      if (tag !== 'img' && url.protocol === 'https:' && ALLOWED_CDN_HOSTS.has(url.hostname)) {
+      if (tag === 'link' && url.protocol === 'https:' && ALLOWED_CDN_HOSTS.has(url.hostname)) {
         continue;
       }
       if (url.origin !== 'https://project.invalid') {
-        errors.push(`[WEB_PAGE_EXTERNAL] [${p}] Disallowed external ${tag} reference "${ref}". Images must be bundled; scripts/styles only via HTTPS from allowed CDNs.`);
+        errors.push(`[WEB_PAGE_EXTERNAL] [${p}] Disallowed external ${tag} reference "${ref}". Bundle scripts and images. Only styles and fonts may use approved hosts.`);
         continue;
       }
 
